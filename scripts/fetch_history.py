@@ -9,11 +9,16 @@ Sources
      RBOB (NY Harbor)      EER_EPMRR_PE1/PE2_Y35NY_DPG          $/gal
      No.2 heating oil/ULSD EER_EPD2F_PE1/PE2_Y35NY_DPG          $/gal
    Having contract 2 lets us build roll-adjusted daily changes.
-2. Yahoo Finance continuous front month CL=F, RB=F, HO=F (what the live dashboard uses),
+2. EIA spot prices (physical, daily), for the refinery hedge analysis:
+     WTI Cushing RWTC, Brent RBRTE ($/bbl); Gulf Coast and NY Harbor conventional regular
+     gasoline and ULSD, Gulf Coast jet fuel ($/gal).
+3. Yahoo Finance continuous front month CL=F, RB=F, HO=F (what the live dashboard uses),
    kept as a cross-check.
 
-Run:  python scripts/fetch_history.py
+Run:  python scripts/fetch_history.py              (everything)
+      python scripts/fetch_history.py --spot-only  (EIA spot prices only)
 """
+import argparse
 import io
 import json
 from datetime import date, datetime, timezone
@@ -30,6 +35,12 @@ EIA_SERIES = {
     "WTI_1": "RCLC1", "WTI_2": "RCLC2",
     "RBOB_1": "EER_EPMRR_PE1_Y35NY_DPG", "RBOB_2": "EER_EPMRR_PE2_Y35NY_DPG",
     "HO_1": "EER_EPD2F_PE1_Y35NY_DPG", "HO_2": "EER_EPD2F_PE2_Y35NY_DPG",
+}
+EIA_SPOT = {
+    "WTI_spot": "RWTC", "Brent_spot": "RBRTE",
+    "Gas_GC": "EER_EPMRU_PF4_RGC_DPG", "Gas_NYH": "EER_EPMRU_PF4_Y35NY_DPG",
+    "ULSD_GC": "EER_EPD2DXL0_PF4_RGC_DPG", "ULSD_NYH": "EER_EPD2DXL0_PF4_Y35NY_DPG",
+    "Jet_GC": "EER_EPJK_PF4_RGC_DPG",
 }
 YAHOO = {"WTI": "CL=F", "RBOB": "RB=F", "HO": "HO=F"}
 HEADERS = {"User-Agent": "Mozilla/5.0 (research script)"}
@@ -59,13 +70,16 @@ def describe(s: pd.Series) -> dict:
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--spot-only", action="store_true")
+    spot_only = ap.parse_args().spot_only
     RAW.mkdir(parents=True, exist_ok=True)
     stamp = date.today().isoformat()
     meta = {"fetched_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "start_requested": START, "eia": {}, "yahoo": {}}
+            "start_requested": START, "eia": {}, "eia_spot": {}, "yahoo": {}}
 
     eia = {}
-    for name, code in EIA_SERIES.items():
+    for name, code in ({} if spot_only else EIA_SERIES).items():
         try:
             eia[name] = fetch_eia(code)
             meta["eia"][name] = {"code": code, "url": EIA_BASE.format(code), **describe(eia[name])}
@@ -76,8 +90,20 @@ def main():
         out.index.name = "date"
         out.to_csv(RAW / f"eia_futures_{stamp}.csv")
 
+    spot = {}
+    for name, code in EIA_SPOT.items():
+        try:
+            spot[name] = fetch_eia(code)
+            meta["eia_spot"][name] = {"code": code, "url": EIA_BASE.format(code), **describe(spot[name])}
+        except Exception as e:
+            meta["eia_spot"][name] = {"code": code, "error": repr(e)}
+    if spot:
+        out = pd.DataFrame(spot).sort_index()
+        out.index.name = "date"
+        out.to_csv(RAW / f"eia_spot_{stamp}.csv")
+
     yah = {}
-    for name, t in YAHOO.items():
+    for name, t in ({} if spot_only else YAHOO).items():
         try:
             yah[name] = fetch_yahoo(t)
             meta["yahoo"][name] = {"ticker": t, **describe(yah[name])}
@@ -88,7 +114,7 @@ def main():
         out.index.name = "date"
         out.to_csv(RAW / f"yahoo_front_{stamp}.csv")
 
-    (RAW / f"snapshot_{stamp}.json").write_text(json.dumps(meta, indent=2))
+    (RAW / f"snapshot_{'spot_' if spot_only else ''}{stamp}.json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta, indent=2))
 
 

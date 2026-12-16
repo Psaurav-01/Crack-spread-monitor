@@ -1,0 +1,71 @@
+{
+  "fetched_utc": "2026-12-16T17:02:23+00:00",
+  "start_requested": "2006-01-01",
+  "eia": {},
+  "eia_spot": {
+    "WTI_spot": {
+      "code": "RWTC",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/RWTCd.xls",
+      "first": "2006-01-03",
+      "last": "2026-12-08",
+      "rows": 5171,
+      "min": -36.98,
+      "max": 145.31
+    },
+    "Brent_spot": {
+      "code": "RBRTE",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls",
+      "first": "2006-01-03",
+      "last": "2026-12-08",
+      "rows": 5266,
+      "min": 9.12,
+      "max": 143.95
+    },
+    "Gas_GC": {
+      "code": "EER_EPMRU_PF4_RGC_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPMRU_PF4_RGC_DPGd.xls",
+      "first": "2006-01-03",
+      "last": "2026-12-08",
+      "rows": 5194,
+      "min": 0.364,
+      "max": 4.873
+    },
+    "Gas_NYH": {
+      "code": "EER_EPMRU_PF4_Y35NY_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPMRU_PF4_Y35NY_DPGd.xls",
+      "first": "2006-01-03",
+      "last": "2026-12-08",
+      "rows": 5194,
+      "min": 0.434,
+      "max": 4.509
+    },
+    "ULSD_GC": {
+      "code": "EER_EPD2DXL0_PF4_RGC_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPD2DXL0_PF4_RGC_DPGd.xls",
+      "first": "2006-06-14",
+      "last": "2026-12-08",
+      "rows": 5138,
+      "min": 0.54,
+      "max": 5.296
+    },
+    "ULSD_NYH": {
+      "code": "EER_EPD2DXL0_PF4_Y35NY_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPD2DXL0_PF4_Y35NY_DPGd.xls",
+      "first": "2006-06-14",
+      "last": "2026-12-08",
+      "rows": 5140,
+      "min": 0.602,
+      "max": 5.365
+    },
+    "Jet_GC": {
+      "code": "EER_EPJK_PF4_RGC_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPJK_PF4_RGC_DPGd.xls",
+      "first": "2006-01-03",
+      "last": "2026-12-08",
+      "rows": 5184,
+      "min": 0.407,
+      "max": 5.066
+    }
+  },
+  "yahoo": {}
+}

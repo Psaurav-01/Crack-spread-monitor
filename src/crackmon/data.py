@@ -60,7 +60,7 @@ def load_eia(path: Path | None = None) -> pd.DataFrame:
 
 
 def snapshot_meta(raw_dir: Path = RAW_DIR) -> dict:
-    return json.loads(latest("snapshot_*.json", raw_dir).read_text())
+    return json.loads(latest("snapshot_2*.json", raw_dir).read_text())
 
 
 # ---------------------------------------------------------------- daily changes
@@ -121,3 +121,14 @@ def matched_changes(eia: pd.DataFrame, roll_offset: int = 5) -> pd.DataFrame:
     out = (lvl_today - lvl_yday).iloc[1:]
     out.attrs["target_month"] = target
     return out, lvl_today
+
+
+def load_eia_spot(path: Path | None = None) -> pd.DataFrame:
+    """EIA daily spot prices (Stage 3). Rows where any column is missing are dropped by the
+    caller as needed; ULSD series start on 2006-06-14."""
+    path = path or latest("eia_spot_*.csv")
+    return pd.read_csv(path, index_col=0, parse_dates=True)
+
+
+def snapshot_meta_spot(raw_dir: Path = RAW_DIR) -> dict:
+    return json.loads(latest("snapshot_spot_*.json", raw_dir).read_text())
