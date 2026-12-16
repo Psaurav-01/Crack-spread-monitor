@@ -1,0 +1,13 @@
+spread,method,n,std,VaR95,VaR99,ES97.5,kurtosis,max_abs
+3:2:1,"raw (front month, all days)",4589,1.6893,1.7534,3.7425,4.5214,460.5227,54.3166
+3:2:1,clean (roll days dropped),4149,1.0659,1.5169,2.7953,3.1052,8.5655,11.4224
+3:2:1,"matched (EIA same-month, benchmark)",4425,0.9489,1.3900,2.5915,2.7468,6.2377,9.5140
+3:2:1,"corr(clean, matched)",3994,0.9163,,,,,
+Gasoline,"raw (front month, all days)",4589,1.8664,2.0266,4.0177,5.1485,316.3090,54.2760
+Gasoline,clean (roll days dropped),4149,1.2125,1.8194,3.1609,3.4211,6.1688,11.9978
+Gasoline,"matched (EIA same-month, benchmark)",4425,1.0763,1.6576,2.9766,3.0549,3.3627,7.4240
+Gasoline,"corr(clean, matched)",3994,0.9215,,,,,
+Distillate,"raw (front month, all days)",4589,1.9431,1.7950,4.3804,5.6062,280.2361,54.3978
+Distillate,clean (roll days dropped),4149,1.4224,1.6908,3.9632,4.2907,47.9849,25.8660
+Distillate,"matched (EIA same-month, benchmark)",4425,1.2363,1.5496,3.2982,3.6672,58.4693,25.8660
+Distillate,"corr(clean, matched)",3994,0.9067,,,,,

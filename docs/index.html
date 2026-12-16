@@ -203,7 +203,7 @@
 <div class="cards" id="cardGrid"></div>
 
 <div class="section-title">Historical Spread <span class="n" id="historySpan"></span></div>
-<div class="section-sub">Daily crack spread level in $/bbl. Toggle series to isolate a single spread.</div>
+<div class="section-sub">Daily crack spread level in $/bbl, front‑month contracts. Toggle series to isolate a single spread. The spike in April 2020 is the WTI May contract settling at −$37.63.</div>
 <div class="panel">
   <div class="chart-toolbar">
     <div class="toggle-group" id="toggleGroup"></div>
@@ -212,6 +212,8 @@
       <button class="toggle" data-range="126">6M</button>
       <button class="toggle" data-range="63">3M</button>
       <button class="toggle" data-range="504">2Y</button>
+      <button class="toggle" data-range="1260">5Y</button>
+      <button class="toggle" data-range="100000">All</button>
     </div>
   </div>
   <div class="chart-container"><canvas id="mainChart"></canvas></div>
@@ -268,8 +270,8 @@
 
 <footer>
   <b>Methodology —</b> 3:2:1 crack = [(2 × RBOB + 1 × HO) × 42 − 3 × WTI] / 3, expressed in $/bbl (RBOB &amp; HO converted from $/gal at 42 gal/bbl). Gasoline crack = RBOB(bbl) − WTI. Distillate crack = HO(bbl) − WTI.
-  VaR and ES are 1‑day historical simulation on the trailing 252 daily spread changes (ES 97.5% = average of the worst 2.5% of days, the Basel FRTB measure). Z‑score and percentile rank are computed against the trailing 1‑year distribution of the spread level. Volatility is the standard deviation of daily $/bbl changes × √252, so it is quoted in $/bbl, not %. Multi‑day VaR uses √t scaling, which assumes independent days.<br>
-  <b>Data —</b> NYMEX continuous front‑month futures (CL=F, RB=F, HO=F), daily settlement, sourced via Yahoo Finance. For live risk decisions, confirm against your execution venue's settlement prices — continuous contracts can show roll‑related noise around expiry.<br>
+  VaR and ES are 1‑day historical simulation on the latest 252 daily spread changes, excluding roll days (the first trading day after a CL, RBOB or HO contract expires, when the front‑month series jumps from one contract to the next; about 1 day in 10) (ES 97.5% = average of the worst 2.5% of days, the Basel FRTB measure). Z‑score and percentile rank are computed against the trailing 1‑year distribution of the spread level. Volatility is the standard deviation of daily $/bbl changes × √252, so it is quoted in $/bbl, not %. Multi‑day VaR uses √t scaling, which assumes independent days.<br>
+  <b>Data —</b> NYMEX continuous front‑month futures (CL=F, RB=F, HO=F), daily settlement, sourced via Yahoo Finance. Between CL expiry (around the 20th) and month end, the WTI front month is one delivery month later than the RBOB and HO front months; that mismatch is not adjusted on this page.<br>
   This dashboard is for informational and educational purposes only and is not investment, trading, or hedging advice.
 </footer>
 

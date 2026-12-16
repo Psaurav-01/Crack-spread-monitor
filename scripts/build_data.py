@@ -12,13 +12,17 @@ If the downloaded data fails any sanity check the script exits with an error
 and does NOT overwrite docs/data.json, so the live page keeps the last good data.
 """
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from crackmon.data import clean_changes  # noqa: E402
+
 TICKERS = {"WTI": "CL=F", "RBOB": "RB=F", "HO": "HO=F"}
-LOOKBACK = "2y"
+START = "2006-01-01"            # RBOB futures began trading in late 2005
 GAL_PER_BBL = 42
 WINDOW = 252                     # trailing window (trading days) for z-score, percentile, VaR
 SPREADS = ["Crack_321", "Crack_Gasoline", "Crack_Distillate"]
@@ -29,6 +33,8 @@ OUT_PATH = Path(__file__).resolve().parent.parent / "docs" / "data.json"
 MIN_ROWS = WINDOW + 30           # need a full trailing year plus a buffer
 MAX_STALE_DAYS = 7               # calendar days between last data point and run date
 MAX_ABS_LEG_MOVE = 0.25          # 25% one-day move in any leg is treated as a bad print
+RECENT = 60                      # price-bound and jump checks apply to the newest rows only;
+                                 # history contains genuine extremes (2008, April 2020)
 PRICE_BOUNDS = {"WTI": (5, 300), "RBOB": (0.3, 8), "HO": (0.3, 10)}   # $/bbl, $/gal, $/gal
 
 
@@ -41,7 +47,7 @@ def fetch_prices() -> pd.DataFrame:
 
     raw = {}
     for name, ticker in TICKERS.items():
-        df = yf.download(ticker, period=LOOKBACK, interval="1d",
+        df = yf.download(ticker, start=START, interval="1d",
                          progress=False, auto_adjust=False)
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
@@ -63,12 +69,13 @@ def validate_prices(prices: pd.DataFrame, today: pd.Timestamp | None = None) -> 
         raise DataQualityError("Price panel contains NaNs.")
     if not prices.index.is_monotonic_increasing or prices.index.has_duplicates:
         raise DataQualityError("Dates are not strictly increasing.")
+    recent = prices.iloc[-RECENT:]
     for leg, (lo, hi) in PRICE_BOUNDS.items():
-        bad = prices[(prices[leg] < lo) | (prices[leg] > hi)]
+        bad = recent[(recent[leg] < lo) | (recent[leg] > hi)]
         if not bad.empty:
             raise DataQualityError(
                 f"{leg} outside [{lo}, {hi}] on {bad.index[0].date()}: {bad[leg].iloc[0]}")
-    moves = prices.pct_change().abs().iloc[1:]
+    moves = prices.pct_change().abs().iloc[-RECENT:]
     hits = moves.gt(MAX_ABS_LEG_MOVE)
     if hits.any().any():
         d = hits.any(axis=1).idxmax()
@@ -100,11 +107,12 @@ def hist_var_es(changes, alpha: float) -> tuple[float, float]:
     return float(-q), float(-x[x <= q].mean())
 
 
-def build_metrics(df: pd.DataFrame) -> dict:
+def build_metrics(df: pd.DataFrame, chg_all: pd.DataFrame) -> dict:
+    """chg_all: daily spread changes with roll days dropped (NaN)."""
     metrics = {}
     for s in SPREADS:
         ser = df[s]
-        chg = ser.diff().dropna()
+        chg = chg_all[s].dropna()
         window = ser.iloc[-WINDOW:]
         chg_w = chg.iloc[-WINDOW:]
         current = float(ser.iloc[-1])
@@ -137,11 +145,11 @@ def build_metrics(df: pd.DataFrame) -> dict:
     return metrics
 
 
-def build_diversification(df: pd.DataFrame) -> dict:
+def build_diversification(chg_all: pd.DataFrame) -> dict:
     """The 3:2:1 crack is exactly 2/3 gasoline crack + 1/3 distillate crack.
     Compare the VaR of that blend (diversified) with the weighted sum of the
     two legs' stand-alone VaRs (undiversified), over the same trailing window."""
-    chg = df[["Crack_Gasoline", "Crack_Distillate"]].diff().dropna().iloc[-WINDOW:]
+    chg = chg_all[["Crack_Gasoline", "Crack_Distillate"]].dropna().iloc[-WINDOW:]
     w = {"Crack_Gasoline": 2 / 3, "Crack_Distillate": 1 / 3}
     blend = sum(w[k] * chg[k] for k in w)
     out = {"weights": {k: round(v, 6) for k, v in w.items()},
@@ -163,8 +171,10 @@ def build_payload(df: pd.DataFrame) -> dict:
     for col in LEGS:
         series[col] = [{"d": d.strftime("%Y-%m-%d"), "v": round(float(v), 3)} for d, v in df[col].items()]
 
-    chg_w = df[SPREADS].diff().dropna().iloc[-WINDOW:]
+    chg_all, dropped = clean_changes(df[LEGS])
+    chg_w = chg_all.dropna().iloc[-WINDOW:]
     corr = chg_w.corr().round(2).to_dict()
+    roll_in_window = int(dropped.loc[chg_w.index[0]:, "Crack_321_roll"].sum())
 
     return {
         "asOf": df.index[-1].strftime("%Y-%m-%d"),
@@ -172,9 +182,10 @@ def build_payload(df: pd.DataFrame) -> dict:
         "nObs": int(len(df)),
         "window": WINDOW,
         "series": series,
-        "metrics": build_metrics(df),
+        "metrics": build_metrics(df, chg_all),
         "correlations": corr,
-        "diversification": build_diversification(df),
+        "diversification": build_diversification(chg_all),
+        "rollDaysExcluded": roll_in_window,
     }
 
 

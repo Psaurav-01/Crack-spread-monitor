@@ -1,0 +1,86 @@
+{
+  "fetched_utc": "2026-12-16T05:21:05+00:00",
+  "start_requested": "2006-01-01",
+  "eia": {
+    "WTI_1": {
+      "code": "RCLC1",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/RCLC1d.xls",
+      "first": "2006-01-03",
+      "last": "2024-04-05",
+      "rows": 4575,
+      "min": -37.63,
+      "max": 145.29
+    },
+    "WTI_2": {
+      "code": "RCLC2",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/RCLC2d.xls",
+      "first": "2006-01-03",
+      "last": "2024-04-05",
+      "rows": 4587,
+      "min": 11.57,
+      "max": 145.86
+    },
+    "RBOB_1": {
+      "code": "EER_EPMRR_PE1_Y35NY_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPMRR_PE1_Y35NY_DPGd.xls",
+      "first": "2006-01-03",
+      "last": "2024-04-05",
+      "rows": 4549,
+      "min": 0.412,
+      "max": 4.276
+    },
+    "RBOB_2": {
+      "code": "EER_EPMRR_PE2_Y35NY_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPMRR_PE2_Y35NY_DPGd.xls",
+      "first": "2006-01-03",
+      "last": "2024-04-05",
+      "rows": 4560,
+      "min": 0.495,
+      "max": 4.084
+    },
+    "HO_1": {
+      "code": "EER_EPD2F_PE1_Y35NY_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPD2F_PE1_Y35NY_DPGd.xls",
+      "first": "2006-01-03",
+      "last": "2024-04-05",
+      "rows": 4530,
+      "min": 0.61,
+      "max": 5.135
+    },
+    "HO_2": {
+      "code": "EER_EPD2F_PE2_Y35NY_DPG",
+      "url": "https://www.eia.gov/dnav/pet/hist_xls/EER_EPD2F_PE2_Y35NY_DPGd.xls",
+      "first": "2006-01-04",
+      "last": "2024-04-05",
+      "rows": 4536,
+      "min": 0.704,
+      "max": 4.418
+    }
+  },
+  "yahoo": {
+    "WTI": {
+      "ticker": "CL=F",
+      "first": "2006-01-03",
+      "last": "2026-12-16",
+      "rows": 5272,
+      "min": -37.63,
+      "max": 145.29
+    },
+    "RBOB": {
+      "ticker": "RB=F",
+      "first": "2006-01-03",
+      "last": "2026-12-16",
+      "rows": 5275,
+      "min": 0.4118,
+      "max": 4.2762
+    },
+    "HO": {
+      "ticker": "HO=F",
+      "first": "2006-01-03",
+      "last": "2026-12-16",
+      "rows": 5272,
+      "min": 0.6104,
+      "max": 5.262
+    }
+  }
+}

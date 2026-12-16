@@ -29,12 +29,19 @@ def test_clean_data_passes():
 @pytest.mark.parametrize("mutate, msg", [
     (lambda p: p.iloc[:100], "rows"),
     (lambda p: p.assign(WTI=p["WTI"].where(p.index != p.index[200], np.nan)), "NaN"),
-    (lambda p: p.assign(RBOB=p["RBOB"].where(p.index != p.index[200], p["RBOB"].iloc[199] * 2)), "bad print"),
-    (lambda p: p.assign(WTI=p["WTI"].where(p.index != p.index[200], -37.63)), "outside"),
+    (lambda p: p.assign(WTI=p["WTI"].where(p.index != p.index[-5], -37.63)), "outside"),
+    (lambda p: p.assign(RBOB=p["RBOB"].where(p.index != p.index[-10], p["RBOB"].iloc[-11] * 2)), "bad print"),
 ])
 def test_bad_data_is_rejected(mutate, msg):
     with pytest.raises(bd.DataQualityError, match=msg):
         bd.validate_prices(mutate(synthetic_prices()), today=TODAY)
+
+
+def test_old_extremes_are_allowed():
+    """Genuine history (e.g. WTI at -$37.63 in April 2020) must not block the refresh."""
+    p = synthetic_prices()
+    p.iloc[50, 0] = -37.63
+    bd.validate_prices(p, today=TODAY)
 
 
 def test_stale_data_is_rejected():
@@ -57,8 +64,9 @@ def test_var_es_sign_and_order():
 
 
 def test_metrics_signs_are_consistent():
-    df = bd.compute_spreads(synthetic_prices())
-    m = bd.build_metrics(df)
+    p = synthetic_prices()
+    df = bd.compute_spreads(p)
+    m = bd.build_metrics(df, bd.clean_changes(p)[0])
     for s, x in m.items():
         assert np.sign(x["zscore"]) == np.sign(x["current"] - x["mean1y"]) or x["zscore"] == 0
         assert x["var99_1d"] >= x["var95_1d"] > 0
@@ -68,7 +76,8 @@ def test_metrics_signs_are_consistent():
 
 def test_diversification_never_negative():
     for seed in range(5):
-        d = bd.build_diversification(bd.compute_spreads(synthetic_prices(seed=seed)))
+        chg, _ = bd.clean_changes(synthetic_prices(seed=seed))
+        d = bd.build_diversification(chg)
         # historical VaR is not sub-additive in general, but with these smooth
         # synthetic legs the blend should never be riskier than the weighted sum
         assert d["var95_diversified"] <= d["var95_sumOfLegs"] + 1e-9
