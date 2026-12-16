@@ -20,6 +20,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from crackmon.data import clean_changes  # noqa: E402
+from crackmon.var_models import fhs_latest  # noqa: E402
 
 TICKERS = {"WTI": "CL=F", "RBOB": "RB=F", "HO": "HO=F"}
 START = "2006-01-01"            # RBOB futures began trading in late 2005
@@ -54,7 +55,16 @@ def fetch_prices() -> pd.DataFrame:
         if df.empty or "Close" not in df:
             raise DataQualityError(f"No data returned for {ticker}.")
         raw[name] = df["Close"]
-    return pd.DataFrame(raw).dropna()
+    return drop_unsettled(pd.DataFrame(raw).dropna())
+
+
+def drop_unsettled(prices: pd.DataFrame, now: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Yahoo returns today's bar while the market is still trading. NYMEX energy settles at
+    14:30 New York time, so before 15:30 New York time today's row is dropped."""
+    now = pd.Timestamp.now(tz="America/New_York") if now is None else now
+    if now.hour * 60 + now.minute < 15 * 60 + 30:
+        prices = prices[prices.index < now.tz_localize(None).normalize()]
+    return prices
 
 
 def validate_prices(prices: pd.DataFrame, today: pd.Timestamp | None = None) -> None:
@@ -164,6 +174,16 @@ def build_diversification(chg_all: pd.DataFrame) -> dict:
     return out
 
 
+def build_fhs(chg_all: pd.DataFrame) -> dict:
+    """Filtered historical simulation VaR/ES (GARCH(1,1)-t volatility x empirical standardised
+    residuals), the model that passed the 2008-2026 backtest (scripts/stage2_backtest.py)."""
+    out = {}
+    for s in SPREADS:
+        f = fhs_latest(chg_all[s].dropna(), fit_window=1000)
+        out[s] = {side: {k: round(v, 2) for k, v in f[side].items()} for side in ("long", "short")}
+    return out
+
+
 def build_payload(df: pd.DataFrame) -> dict:
     series = {}
     for col in SPREADS:
@@ -186,6 +206,7 @@ def build_payload(df: pd.DataFrame) -> dict:
         "correlations": corr,
         "diversification": build_diversification(chg_all),
         "rollDaysExcluded": roll_in_window,
+        "fhs": build_fhs(chg_all),
     }
 
 

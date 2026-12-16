@@ -89,3 +89,20 @@ def test_payload_is_valid_json():
     json.dumps(payload, allow_nan=False)
     assert payload["historyStart"] < payload["asOf"]
     assert set(payload["metrics"]) == set(bd.SPREADS)
+
+
+def test_unsettled_row_is_dropped_before_settlement():
+    p = synthetic_prices(end=pd.Timestamp("2026-12-16"))
+    morning = pd.Timestamp("2026-12-16 10:00", tz="America/New_York")
+    evening = pd.Timestamp("2026-12-16 17:00", tz="America/New_York")
+    assert bd.drop_unsettled(p, morning).index[-1] == pd.Timestamp("2026-12-15")
+    assert bd.drop_unsettled(p, evening).index[-1] == pd.Timestamp("2026-12-16")
+
+
+def test_fhs_is_finite_and_positive():
+    p = synthetic_prices(n=1200)
+    f = bd.build_fhs(bd.clean_changes(p)[0])
+    for s in bd.SPREADS:
+        for side in ("long", "short"):
+            x = f[s][side]
+            assert 0 < x["VaR95"] < x["VaR99"] < 50

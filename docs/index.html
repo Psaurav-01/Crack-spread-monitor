@@ -219,11 +219,12 @@
   <div class="chart-container"><canvas id="mainChart"></canvas></div>
 </div>
 
-<div class="grid-2">
+<div class="grid-2" style="grid-template-columns:1fr;">
   <div class="panel">
     <div class="section-title" style="margin-top:0;font-size:16px;">Risk Metrics</div>
+    <div class="section-sub">1‑day losses in $/bbl. HS = historical simulation on the latest 252 changes; FHS = filtered historical simulation (backtested best).</div>
     <table>
-      <thead><tr><th>Spread</th><th>1D VaR 95%</th><th>1D VaR 99%</th><th>1D ES 97.5%</th><th>20D Vol ($/bbl, ann.)</th><th>Z‑score</th><th>Regime</th></tr></thead>
+      <thead><tr><th>Spread</th><th>HS VaR 95%</th><th>HS VaR 99%</th><th>HS ES 97.5%</th><th>FHS VaR 99% long / short</th><th>20D vol ($/bbl, ann.)</th><th>Z‑score</th><th>Regime</th></tr></thead>
       <tbody id="riskTable"></tbody>
     </table>
   </div>
@@ -270,7 +271,9 @@
 
 <footer>
   <b>Methodology —</b> 3:2:1 crack = [(2 × RBOB + 1 × HO) × 42 − 3 × WTI] / 3, expressed in $/bbl (RBOB &amp; HO converted from $/gal at 42 gal/bbl). Gasoline crack = RBOB(bbl) − WTI. Distillate crack = HO(bbl) − WTI.
-  VaR and ES are 1‑day historical simulation on the latest 252 daily spread changes, excluding roll days (the first trading day after a CL, RBOB or HO contract expires, when the front‑month series jumps from one contract to the next; about 1 day in 10) (ES 97.5% = average of the worst 2.5% of days, the Basel FRTB measure). Z‑score and percentile rank are computed against the trailing 1‑year distribution of the spread level. Volatility is the standard deviation of daily $/bbl changes × √252, so it is quoted in $/bbl, not %. Multi‑day VaR uses √t scaling, which assumes independent days.<br>
+  VaR and ES are 1‑day historical simulation on the latest 252 daily spread changes, excluding roll days (the first trading day after a CL, RBOB or HO contract expires, when the front‑month series jumps from one contract to the next; about 1 day in 10) (ES 97.5% = average of the worst 2.5% of days, the Basel FRTB measure). Z‑score and percentile rank are computed against the trailing 1‑year distribution of the spread level. Volatility is the standard deviation of daily $/bbl changes × √252, so it is quoted in $/bbl, not %. Multi‑day VaR uses √t scaling, which assumes independent days.
+  FHS (filtered historical simulation) scales the past year's shocks by a GARCH(1,1)‑t volatility forecast, so it reacts to calm and stressed markets within days; "long" is a refiner's unhedged margin, "short" is a sold crack hedge.<br>
+  <b>Backtest, 17 Mar 2008 to 15 Dec 2026 (4,264 days, 99% VaR, long 3:2:1) —</b> plain historical simulation (the first three columns) had 60 breaches against 43 expected and fails the Kupiec test; FHS had 44 and passes Kupiec, Christoffersen and the ES test. Details in the repository README.<br>
   <b>Data —</b> NYMEX continuous front‑month futures (CL=F, RB=F, HO=F), daily settlement, sourced via Yahoo Finance. Between CL expiry (around the 20th) and month end, the WTI front month is one delivery month later than the RBOB and HO front months; that mismatch is not adjusted on this page.<br>
   This dashboard is for informational and educational purposes only and is not investment, trading, or hedging advice.
 </footer>
@@ -483,6 +486,7 @@ Object.keys(META).forEach(key=>{
     <td>-$${Math.abs(m.var95_1d).toFixed(2)}</td>
     <td>-$${Math.abs(m.var99_1d).toFixed(2)}</td>
     <td>-$${Math.abs(m.es975_1d).toFixed(2)}</td>
+    <td>${DATA.fhs ? `-$${DATA.fhs[key].long.VaR99.toFixed(2)} / -$${DATA.fhs[key].short.VaR99.toFixed(2)}` : '–'}</td>
     <td>$${m.vol20dUsd.toFixed(1)}</td>
     <td>${z.toFixed(2)}σ</td>
     <td>${badge}</td>
