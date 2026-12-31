@@ -5,6 +5,9 @@ backtest, and a test of how well futures hedge a real refinery's physical margin
 
 **Live dashboard:** https://psaurav-01.github.io/Crack-spread-monitor/ (refreshed every US trading day by GitHub Actions)
 
+The same site has a second page, [Trading desk](https://psaurav-01.github.io/Crack-spread-monitor/desk.html), from my
+[BarrelIQ](https://github.com/Psaurav-01/barreliq) project: a replay of a fictional oil desk from March to July 2024.
+
 **Data**
 - **Yahoo Finance** continuous front-month NYMEX futures, WTI `CL=F`, RBOB `RB=F` and ULSD/heating oil `HO=F`.
   Daily settlements from 3 Jan 2006 to 15 Dec 2026 (5,270 days). The dashboard refetches daily.
@@ -45,6 +48,8 @@ backtest, and a test of how well futures hedge a real refinery's physical margin
 - **Data checks:** before publishing, the script checks history length, gaps, price bounds and one-day jumps on recent rows, and how stale the data is.
   Today's unsettled intraday bar is dropped. If any check fails, the job fails and the last good page stays live.
   Tests run before every refresh.
+
+`docs/desk.html` and `docs/desk.json` are copies from BarrelIQ. The daily refresh does not touch them.
 
 ## Stages
 

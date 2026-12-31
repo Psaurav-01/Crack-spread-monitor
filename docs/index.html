@@ -178,9 +178,18 @@
   .pnl-total .tv{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:700;color:var(--c321);}
   td.neg{color:var(--danger);}
   td.pos{color:var(--ok);}
+  /* ===== Page links ===== */
+  nav.site{display:flex;gap:6px;margin-bottom:24px;}
+  nav.site a{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:7px 14px;}
+  nav.site a.on{color:var(--text);border-color:var(--c321);background:rgba(224,129,62,0.10);}
 </style>
 </head>
 <body>
+
+<nav class="site" aria-label="Pages">
+  <a class="on" href="./index.html" aria-current="page">Live margins</a>
+  <a href="./desk.html">Trading desk</a>
+</nav>
 
 <header>
   <div class="titleblock">

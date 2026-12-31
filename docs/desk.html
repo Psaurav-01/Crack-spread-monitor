@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BarrelIQ Trading Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  /* same look as the crack spread monitor (index.html) */
+  :root{
+    --bg:#0B0D0E;--panel:#15181B;--panel2:#191D20;--line:#282E33;--text:#EDEDE6;--muted:#9AA1A7;--muted2:#7D858C;
+    --orange:#E0813E;--green:#3FAE96;--danger:#E37060;--warn:#D6A536;--ok:#5DBB8D;--radius:3px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;padding:28px 32px 60px;}
+  a{color:var(--orange);}
+  nav.site{display:flex;gap:6px;margin-bottom:24px;}
+  nav.site a{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:7px 14px;}
+  nav.site a.on{color:var(--text);border-color:var(--orange);background:rgba(224,129,62,0.10);}
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px;flex-wrap:wrap;gap:14px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;color:var(--muted2);text-transform:uppercase;margin-bottom:6px;}
+  h1{font-family:'Big Shoulders Display',sans-serif;font-weight:800;font-size:40px;line-height:0.95;margin:0;text-transform:uppercase;}
+  h1 span{color:var(--orange);}
+  .subtitle{color:var(--muted);font-size:13.5px;margin-top:8px;max-width:640px;line-height:1.5;}
+  .note{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:var(--radius);padding:14px 18px;margin-bottom:22px;font-size:13.5px;line-height:1.5;}
+  .picker{position:sticky;top:0;z-index:5;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin-bottom:22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+  .picker b{font-family:'IBM Plex Mono',monospace;font-size:15px;min-width:165px;}
+  .picker input{flex:1 1 260px;accent-color:var(--orange);height:24px;}
+  button{font-family:'IBM Plex Mono',monospace;font-size:11.5px;border:1px solid var(--line);background:transparent;color:var(--muted);padding:6px 12px;border-radius:20px;cursor:pointer;}
+  button:hover,button:focus-visible{color:var(--text);border-color:var(--orange);}
+  .moments{display:flex;gap:6px;flex-wrap:wrap;width:100%;}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+  .card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;}
+  .card .k{font-size:12px;color:var(--muted);}
+  .card .v{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:26px;margin-top:8px;}
+  .card .s{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4;}
+  h2{font-family:'Big Shoulders Display',sans-serif;font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:0.02em;margin:34px 0 4px;}
+  .sub{color:var(--muted);font-size:12.5px;margin-bottom:14px;line-height:1.5;max-width:900px;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .two > *{min-width:0;}
+  .chart{height:300px;position:relative;}
+  .scroll{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:12.5px;}
+  th{text-align:left;font-size:11px;color:var(--muted2);font-weight:500;padding:0 14px 10px 0;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:9px 14px 9px 0;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td.wrap{white-space:normal;min-width:200px;}
+  th.n,td.n{text-align:right;}
+  tr:last-child td{border-bottom:none;}
+  .bad,.card .s.bad{color:var(--danger);} .mid{color:var(--warn);} .good{color:var(--ok);}
+  .empty{color:var(--muted);font-size:13px;}
+  footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.7;}
+  footer b{color:var(--text);}
+  @media(max-width:980px){.cards{grid-template-columns:1fr 1fr;}.two{grid-template-columns:1fr;}}
+  @media(max-width:560px){body{padding:18px 14px 40px;}.cards{gap:10px;}.card{padding:14px;}.card .v{font-size:18px;}.picker{position:static;}}
+</style>
+</head>
+<body>
+
+<nav class="site" aria-label="Pages">
+  <a href="./index.html">Live margins</a>
+  <a class="on" href="./desk.html" aria-current="page">Trading desk</a>
+</nav>
+
+<header>
+  <div>
+    <div class="eyebrow">BarrelIQ &middot; Energy trading and risk management</div>
+    <h1>Trading <span>Desk</span></h1>
+    <div class="subtitle">A small oil desk followed from trade entry to the last payment: positions, value, daily profit and loss, risk limits, deliveries, invoices and cash.</div>
+  </div>
+</header>
+
+<div class="note"><div>This is a replay of March to July 2024, not live trading. The companies, deals, delays and mistakes are invented. The futures, spot prices and interest rates are real. For today's refining margins, open <a href="./index.html">Live margins</a>.</div></div>
+
+<div class="picker">
+  <b id="dayLabel">Loading</b>
+  <button id="prev" aria-label="Previous day">&#9664;</button>
+  <input type="range" id="slider" min="0" max="0" value="0" aria-label="Choose the evening to look at">
+  <button id="next" aria-label="Next day">&#9654;</button>
+  <div class="moments" id="moments"></div>
+</div>
+
+<div class="cards" id="cards"></div>
+
+<h2>Result against the bank</h2>
+<div class="sub">The result counts money in the bank plus the value of everything still open. The two are far apart while large bills are unpaid, and they meet when the last one is paid. The dashed line is the evening you chose.</div>
+<div class="panel"><div class="chart"><canvas id="bankChart" role="img" aria-label="Line chart of the desk result and the bank balance"></canvas></div></div>
+
+<h2>Problems to fix</h2>
+<div class="sub">What the settlement team would work on that evening.</div>
+<div class="panel scroll" id="problems"></div>
+
+<div class="two">
+  <div>
+    <h2>Net positions</h2>
+    <div class="sub">Barrels that gain or lose when a price moves $1, by futures month. Right is long, left is short.</div>
+    <div class="panel"><div class="chart" id="posBox"></div></div>
+  </div>
+  <div>
+    <h2>Why the value changed</h2>
+    <div class="sub" id="pnlSub"></div>
+    <div class="panel"><div class="chart" id="pnlBox"></div></div>
+  </div>
+</div>
+
+<h2>Open deals</h2>
+<div class="sub">Futures show the margin already paid or received. Delivered deals show the unpaid bill. ASSUMPTION means the value uses an invented local premium, and DERIVED means a later futures month was calculated from real prices.</div>
+<div class="panel scroll" id="deals"></div>
+
+<h2>Invoices against the bank</h2>
+<div class="sub">Plus means the customer pays the desk. Minus means the desk pays.</div>
+<div class="panel scroll" id="invoices"></div>
+
+<h2>Limits on 8 March 2024</h2>
+<div class="sub">These do not move with the date. The desk breaks two limits on its first evening.</div>
+<div class="panel scroll" id="limits"></div>
+
+<div class="two">
+  <div>
+    <h2>The hedged cargo that still lost money</h2>
+    <div class="sub">500,000 barrels of Brent, priced in April and sold in May. The hedge covered the price of oil, but moving it from the June to the July contract cost $765,000. These do not move with the date.</div>
+    <div class="panel scroll" id="cargo"></div>
+  </div>
+  <div>
+    <h2>Hedging a refinery margin</h2>
+    <div class="sub">212 months of real prices from August 2006, against a reference margin. Selling the products as well as buying the crude lowers the risk. Hedging only the crude raises it.</div>
+    <div class="panel scroll" id="refinery"></div>
+  </div>
+</div>
+
+<footer>
+  <b>Data:</b> EIA futures settlements and spot prices, Yahoo Finance nearest futures from 8 April 2024, SOFR from FRED. EIA stopped publishing futures settlements after 5 April 2024, so later months are derived after that date. Brent months after the nearest one are always derived from WTI.<br>
+  <b>Method:</b> Python runs the desk and saves the results to a file. This page only displays them. 99% VaR is a historical simulation over the last 500 trading days.<br>
+  <b>Code:</b> <a href="https://github.com/Psaurav-01/barreliq">BarrelIQ</a> and <a href="https://github.com/Psaurav-01/Crack-spread-monitor">Crack spread monitor</a> on GitHub.<br>
+  For education only. Not investment, trading or hedging advice.
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const COL = {orange:'#E0813E', green:'#3FAE96', grid:'#20242799', tick:'#9AA1A7'};
+const MONO = {family:'IBM Plex Mono', size:11};
+const MOMENTS = [['2024-03-08','First evening'],['2024-04-26','Most margin paid'],['2024-05-13','Disputed cargo bill'],['2024-05-20','Customer pays short'],['2024-07-08','Everything paid']];
+let DATA, bankChart, posChart, pnlChart;
+
+const usd = (v, d=0) => v == null ? '' : (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const num = (v, d=0) => v == null ? '' : v.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const short = v => (v < 0 ? '-$' : '$') + (Math.abs(v) >= 1e6 ? (Math.abs(v)/1e6) + 'M' : (Math.abs(v)/1e3) + 'K');
+const longDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+const words = s => s === 'OK' ? s : s.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+const tone = s => /BREACH|OVERDUE|SHORT|DISPUTED|DELIVERY LATE/.test(s) ? 'bad' : /WARNING|LATE|MOVED|UNCONFIRMED|WRITTEN/.test(s) ? 'mid' : /^(OK|PAID)$/.test(s) ? 'good' : '';
+
+/* cols: [heading, value(row), {n: right-aligned, tone: colour by status, wrap}] */
+function table(box, rows, cols, empty){
+  box.replaceChildren();
+  if(!rows.length){
+    const p = document.createElement('div'); p.className = 'empty'; p.textContent = empty; box.append(p); return;
+  }
+  const t = document.createElement('table'), head = t.createTHead().insertRow(), body = t.createTBody();
+  cols.forEach(([name,,o={}]) => { const h = document.createElement('th'); h.textContent = name; if(o.n) h.className = 'n'; head.append(h); });
+  rows.forEach(r => { const tr = body.insertRow(); cols.forEach(([,get,o={}]) => {
+    const c = tr.insertCell(), v = get(r); c.textContent = v;
+    c.className = [o.n && 'n', o.wrap && 'wrap', o.tone && tone(o.tone(r))].filter(Boolean).join(' ');
+  }); });
+  box.append(t);
+}
+
+const marker = {id:'marker', afterDatasetsDraw(c){
+  const x = c.scales.x.getPixelForValue(+$('slider').value), a = c.chartArea;
+  c.ctx.save(); c.ctx.strokeStyle = '#EDEDE6'; c.ctx.setLineDash([4,4]); c.ctx.beginPath(); c.ctx.moveTo(x, a.top); c.ctx.lineTo(x, a.bottom); c.ctx.stroke(); c.ctx.restore();
+}};
+const tip = label => ({backgroundColor:'#1D2225', borderColor:'#333', borderWidth:1, padding:10, titleFont:MONO, bodyFont:MONO, callbacks:{label}});
+
+function drawBank(){
+  const line = (label, key, color) => ({label, data:DATA.days.map(d => d[key]), borderColor:color, backgroundColor:color, borderWidth:2, pointRadius:0, pointHoverRadius:4, stepped:true});
+  bankChart = new Chart($('bankChart'), {type:'line', plugins:[marker],
+    data:{labels:DATA.days.map(d => d.day), datasets:[line('Result so far','total',COL.orange), line('Money in the bank','bank',COL.green)]},
+    options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index', intersect:false},
+      onClick:(e, els) => { if(els.length){ $('slider').value = els[0].index; show(); } },
+      plugins:{legend:{position:'top', align:'end', labels:{color:COL.tick, font:MONO, boxWidth:10, boxHeight:10}}, tooltip:tip(c => ` ${c.dataset.label}: ${usd(c.parsed.y)}`)},
+      scales:{x:{grid:{display:false}, ticks:{color:COL.tick, font:MONO, maxTicksLimit:8, maxRotation:0}}, y:{grid:{color:COL.grid}, ticks:{color:COL.tick, font:MONO, callback:short}}}}});
+}
+
+/* a horizontal bar chart, green for plus and orange for minus, with the bar's value written beside its name */
+function bars(old, box, rows, fmt, empty){
+  if(old) old.destroy();
+  box.replaceChildren();
+  if(!rows.length){ const p = document.createElement('div'); p.className = 'empty'; p.textContent = empty; box.append(p); return null; }
+  const canvas = document.createElement('canvas'); canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label', rows.map(r => `${r[0]} ${fmt(r[1])}`).join(', ')); box.append(canvas);
+  return new Chart(canvas, {type:'bar',
+    data:{labels:rows.map(r => [r[0], fmt(r[1])]), datasets:[{data:rows.map(r => r[1]), backgroundColor:rows.map(r => r[1] >= 0 ? COL.green : COL.orange), borderRadius:3, maxBarThickness:18}]},
+    options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:false,
+      plugins:{legend:{display:false}, tooltip:tip(c => ' ' + fmt(c.parsed.x))},
+      scales:{x:{grid:{color:COL.grid}, ticks:{color:COL.tick, font:MONO, maxTicksLimit:5, callback:v => Math.abs(v) >= 1000 ? v/1000 + 'K' : v}}, y:{grid:{display:false}, ticks:{color:'#EDEDE6', font:MONO, autoSkip:false}}}}});
+}
+
+function show(){
+  const i = +$('slider').value, d = DATA.days[i], before = DATA.days[i-1];
+  $('dayLabel').textContent = longDay(d.day);
+  $('slider').setAttribute('aria-valuetext', longDay(d.day));
+  history.replaceState(null, '', '#' + d.day);
+  const change = before ? d.total - before.total : null;
+  const over = d.risk && d.risk.var99 > DATA.limits[0][3];
+  const cards = [
+    ['Result so far', usd(d.total), change == null ? 'first evening' : `${change >= 0 ? '+' : ''}${usd(change)} on the day`],
+    ['Money in the bank', usd(d.bank), `futures margin ${usd(d.margin)}, invoices ${usd(d.bank - d.margin)}`],
+    ['Open deals', d.deals.length, d.problems.length ? `${d.problems.length} problem${d.problems.length > 1 ? 's' : ''} to fix` : 'no problems to fix'],
+    ['One-day 99% VaR', d.risk ? usd(d.risk.var99) : 'Not available', d.risk ? (over ? 'above' : 'inside') + ' the $300,000 limit' : 'needs the full futures curve, which stops on 5 April', over ? 'bad' : ''],
+  ];
+  $('cards').replaceChildren(...cards.map(c => { const e = document.createElement('div'); e.className = 'card';
+    ['k','v','s'].forEach((k, n) => { const x = document.createElement('div'); x.className = k === 's' && c[3] ? 's bad' : k; x.textContent = c[n]; e.append(x); }); return e; }));
+
+  table($('problems'), d.problems, [['Deal', r => r[0]], ['Problem', r => words(r[1]), {tone:r => r[1]}], ['Detail', r => r[2], {wrap:1}]], 'Nothing to fix this evening.');
+  posChart = bars(posChart, $('posBox'), d.positions.map(p => [`${p[0]} ${p[1]}`, p[2]]), v => num(v) + ' bbl', 'No open price exposure this evening.');
+  const last = DATA.days.filter(x => x.pnl && x.day <= d.day).pop(), first = DATA.days[0].day === last.day;
+  $('pnlSub').textContent = first ? 'Changes since 8 March, split by cause.' : `Changes from 8 March to ${longDay(last.day)}, split by cause.` +
+    (d.pnl ? '' : ' The split needs the full futures curve, which stops there.');
+  pnlChart = bars(pnlChart, $('pnlBox'), first ? [] : Object.entries(last.pnl).map(([k, v]) => [words(k), v]), v => usd(v, Math.abs(v) < 100 ? 2 : 0), 'This is the first evening. Choose a later one.');
+  table($('deals'), d.deals, [['Deal', r => r[0]], ['Status', r => words(r[1])], ['Company', r => r[2]], ['Type', r => words(r[3])], ['Side', r => words(r[4])],
+    ['Product', r => r[5]], ['Place', r => r[6]], ['Quantity', r => `${num(r[7])} ${r[8].toLowerCase()}`, {n:1}], ['Month', r => r[9]], ['Value', r => usd(r[10]), {n:1}], ['Price quality', r => r[11]]], 'Every deal is closed.');
+  table($('invoices'), d.invoices, [['Invoice', r => r[0]], ['Deal', r => r[1]], ['Kind', r => words(r[2])], ['Due', r => r[3]], ['Invoiced', r => usd(r[4], 2), {n:1}],
+    ['Bank', r => usd(r[5], 2), {n:1}], ['Open', r => usd(r[6], 2), {n:1}], ['Status', r => words(r[7]), {tone:r => r[7]}]], 'No invoices yet.');
+  bankChart.update('none');
+}
+
+function fixed(){
+  const amount = (v, unit) => unit === 'USD' ? usd(v) : num(v) + ' ' + unit.toLowerCase();
+  table($('limits'), DATA.limits, [['Limit', r => r[0]], ['Value', r => amount(r[2], r[1]), {n:1}], ['Allowed', r => amount(r[3], r[1]), {n:1}], ['Used', r => num(r[4]) + '%', {n:1}], ['Status', r => words(r[5]), {tone:r => r[5]}]]);
+  table($('cargo'), DATA.cargo, [['Part of the result', r => r[0].trim().replace(/^of which: /, '\u2003of which: '), {wrap:1}], ['USD', r => usd(r[1]), {n:1}]]);
+  table($('refinery'), DATA.refinery, [['Hedge', r => words(r[0])], ['Typical surprise, $/bbl', r => r[1].toFixed(2), {n:1}], ['Worst month, $/bbl', r => r[2].toFixed(2), {n:1}], ['Risk removed', r => (r[3]*100).toFixed(0) + '%', {n:1}]]);
+}
+
+fetch('./desk.json').then(r => { if(!r.ok) throw new Error('desk.json: ' + r.status); return r.json(); }).then(json => {
+  DATA = json;
+  const s = $('slider'), go = day => { const i = DATA.days.findIndex(d => d.day === day); if(i >= 0){ s.value = i; } show(); };
+  s.max = DATA.days.length - 1;
+  MOMENTS.forEach(([day, name]) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => go(day); $('moments').append(b); });
+  s.addEventListener('input', show);
+  $('prev').onclick = () => { s.value = +s.value - 1; show(); };
+  $('next').onclick = () => { s.value = +s.value + 1; show(); };
+  fixed(); drawBank(); go(location.hash.slice(1));
+}).catch(err => { $('dayLabel').textContent = 'Could not load the data: ' + err.message; });
+</script>
+</body>
+</html>
